@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SwiftUI Animation Visualizer: curves, springs and transitions</title>
+<meta name="description" content="Compare SwiftUI animation curves, springs, transitions and timing modifiers side by side. See how each one moves, tune duration and bounce, and copy the Swift code.">
+<link rel="canonical" href="https://poloclub.github.io/swiftui-animation-visualizer/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SwiftUI Animation Visualizer">
+<meta property="og:description" content="Compare SwiftUI animation curves, springs, transitions and timing modifiers side by side. See how each one moves, tune duration and bounce, and copy the Swift code.">
+<meta property="og:url" content="https://poloclub.github.io/swiftui-animation-visualizer/">
+<meta property="og:image" content="https://poloclub.github.io/swiftui-animation-visualizer/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b7f4b'/%3E%3Cpath d='M6 24C14 24 12 8 26 8' fill='none' stroke='%23ffe14d' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#1d1d1d;--soft:#616161;--pale:#f5f5f5;--card:#fff;--line:#d0d0d0;--accent:#1b7f4b;--on:#fff;--a:#bfe5cd;--b:#ffe9a3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 Overpass,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1160px;margin:auto}
+.pale{background:var(--pale)}
+h1,h2{line-height:1.05;margin:0;font-weight:800;text-wrap:balance}h1{font-size:clamp(40px,6.5vw,64px)}h2{font-size:clamp(31px,4.5vw,44px)}
+p{margin:12px 0 0}code,pre{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:17px}code{overflow-wrap:anywhere}
+button,select{font:600 19px/1 Overpass,"Helvetica Neue",Arial,sans-serif;min-height:50px;border-radius:8px;border:1.5px solid currentColor;background:transparent;color:inherit;padding:4px 14px 0;cursor:pointer}
+button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--accent)}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px}.bar label{flex:1 1 190px;max-width:320px;font-weight:600}
+a{color:inherit;text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.row{display:grid;grid-template-columns:124px 1fr;gap:12px;align-items:center;width:100%;padding:0 8px 0 0;border:0;border-radius:8px;text-align:left;height:54px;font:600 17px/1 ui-monospace,"SF Mono",Menlo,monospace;color:inherit}
+.row>span:first-child{padding-left:8px}
+.trk{position:relative;height:54px;display:block}
+.trk::before{content:"";position:absolute;left:0;right:0;top:36px;height:2px;background:var(--line)}
+.trk::after{content:"";position:absolute;left:86%;top:8px;height:30px;border-left:2px dashed var(--soft)}
+.trk svg{position:absolute;top:20px;width:52px;height:16px;transform:translateX(-100%)}
+.trk i{position:absolute;top:43px;width:5px;height:5px;margin-left:-5px;border-radius:50%;background:var(--soft)}
+.row[aria-pressed=true]{background:var(--pale);color:var(--accent)}.row[aria-pressed=true] i{background:var(--accent)}
+#curves{margin-top:18px}
+@media(max-width:480px){.row{grid-template-columns:100px 1fr;gap:6px;font-size:15px}.row>span:first-child{padding-left:6px}}
+</style>
+<header class="band"><div class="in">
+<h1>SwiftUI Animation Visualizer</h1>
+<p>See how SwiftUI's animation options move, side by side. Each row covers the same distance with a different curve. The dots mark equal slices of time, so wide gaps mean fast and tight gaps mean slow.</p>
+<div class="bar"><button class="go" id="play">Play all curves</button>
+<label for="dur">Duration <output id="durOut">1.0 s</output><input type="range" id="dur" min="0.3" max="2" step="0.1" value="1"></label>
+<label for="rate" style="flex:0 1 auto">Playback <select id="rate" style="background:var(--bg);margin-left:6px"><option value="1">Real speed</option><option value="0.5">Half speed</option><option value="0.2">Slow motion</option></select></label></div>
+<div id="curves" role="group" aria-label="Animation curves. Choose one to look closer."></div>
+</div></header>
+
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.chips button{font:600 17px/1 ui-monospace,"SF Mono",Menlo,monospace;padding:0 12px;border-color:var(--line)}
+.chips button[aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.look{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 40px;margin-top:18px}
+#graph{display:block;width:100%;height:300px}#graph text{font:17px Overpass,Arial,sans-serif;fill:var(--soft)}
+#say{font-size:25px;line-height:1.35;font-weight:600;margin:0}
+.props{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px}.props div{background:var(--card);border-radius:10px;height:92px;display:grid;place-items:center;overflow:hidden}
+.props b{width:32px;height:32px;border-radius:7px;background:var(--accent);display:block}.props span{font-size:18px;text-align:center;color:var(--soft)}
+pre{margin:18px 0 0;padding:14px;background:var(--card);border-radius:10px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<main>
+<section class="band pale"><div class="in">
+<h2>Look closer at one curve</h2>
+<div class="chips" id="chips" role="group" aria-label="Curve"></div>
+<div class="look">
+<div><svg id="graph" role="img" aria-label="Progress over time"></svg></div>
+<div><p id="say"></p><p id="use"></p>
+<div class="props"><div><b id="pm"></b></div><div><b id="ps"></b></div><div><b id="po"></b></div><div><b id="pr"></b></div><span>Move</span><span>Scale</span><span>Fade</span><span>Rotate</span></div>
+<div id="bWrap" style="margin-top:14px"><label for="bounce" style="font-weight:600">Bounce <output id="bOut"></output></label><input type="range" id="bounce" min="0" max="0.6" step="0.05" value="0"></div>
+<pre id="code"></pre>
+<div class="bar"><button class="go" id="again">Play this one</button><button id="copy">Copy code</button><span id="copied" aria-live="polite"></span></div>
+</div></div>
+</div></section>
+
+<style>
+#trans{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:22px 14px;margin-top:20px}
+.card button{display:block;width:100%;height:112px;padding:0;border:0;position:relative;overflow:hidden;background:var(--line);border-radius:10px}
+.tile{position:absolute;inset:0;display:grid;place-items:center;font:800 54px/1 Overpass,Arial,sans-serif;padding-top:8px;border-radius:10px;will-change:transform}
+.A{background:var(--a);color:#1d1d1d}.B{background:var(--b);color:#1d1d1d}
+.card code{display:block;margin-top:8px;font-weight:600}.card p{font-size:18px;line-height:1.35;margin-top:4px;color:var(--soft)}
+@media(min-width:900px){#trans{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:400px){#trans{grid-template-columns:1fr 1fr}}
+</style>
+<section class="band"><div class="in">
+<h2>Transitions: how a view arrives and leaves</h2>
+<p>View A leaves as view B arrives. Tap any example to swap them. They all use <code id="tcurve"></code>, the curve and duration you picked above.</p>
+<div class="bar"><button class="go" id="tplay">Swap them all</button><label for="edge" style="flex:0 1 auto;max-width:none">Edge for move and push <select id="edge" style="background:var(--bg);margin-left:6px"><option>leading</option><option>trailing</option><option>top</option><option>bottom</option></select></label></div>
+<div id="trans"></div>
+</div></section>
+
+<section class="band pale"><div class="in">
+<h2>Modifiers: change the timing</h2>
+<p>These attach to any curve. Here they all sit on <code>.easeInOut</code> with the duration set at the top.</p>
+<div class="bar"><button class="go" id="mplay">Play the modifiers</button></div>
+<div id="mods" style="margin-top:14px"></div>
+</div></section>
+
+<style>
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:28px 40px}.facts h2{font-size:31px}.facts li{margin:8px 0}.facts ul{padding-left:20px;margin:12px 0 0}
+</style>
+<section class="band"><div class="in facts">
+<div><h2>In a Home Screen widget</h2><ul>
+<li>Animations last <a href="https://developer.apple.com/documentation/widgetkit/animating-data-updates-in-widgets-and-live-activities">two seconds at most</a>.</li>
+<li>They play only when the widget's content changes, such as after a tap or a scheduled update. Loops don't keep running.</li>
+<li>A view that stays put animates between its old and new values. A view that is replaced uses its transition.</li></ul></div>
+<div><h2>What Apple's pages show</h2><ul>
+<li><a href="https://developer.apple.com/documentation/swiftui/animation">Animation</a> has short clips of single examples, such as an ease-in circle.</li>
+<li><a href="https://developer.apple.com/documentation/swiftui/transition">Transition</a> lists the built-in ones in words.</li>
+<li><a href="https://developer.apple.com/videos/play/wwdc2023/10158/">Animate with springs</a> is Apple's talk on how springs move.</li></ul></div>
+<div><h2>How close this is</h2><ul>
+<li>Springs use the same duration and bounce math as SwiftUI's <a href="https://developer.apple.com/documentation/swiftui/spring">Spring</a>. Snappy and bouncy are set here to a bounce of 0.15 and 0.3.</li>
+<li><code>blurReplace</code> and <code>numericText</code> are drawn by eye. Check the final feel on a device.</li>
+<li>This is an independent page, not made or endorsed by Apple. SwiftUI is a trademark of Apple Inc.</li></ul></div>
+</div></section>
+</main>
+<footer class="band pale"><div class="in"><p style="margin:0">Open source under the MIT license. <a href="https://github.com/poloclub/swiftui-animation-visualizer">See the code or add an example on GitHub</a>.</p></div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),clamp=x=>Math.max(0,Math.min(1,x));
+const C=[
+{id:'linear',p:[0,0,1,1],say:'One constant speed, with an abrupt start and stop.',use:'Good for progress bars and anything that turns steadily. It feels mechanical for moving objects.'},
+{id:'easeIn',p:[.42,0,1,1],say:'Starts slowly, then ends abruptly at full speed.',use:'Good for something leaving the screen, since nobody sees it stop.'},
+{id:'easeOut',p:[0,0,.58,1],say:'Starts quickly, then slows down.',use:'Good for something arriving, or for answering a tap right away.'},
+{id:'easeInOut',p:[.42,0,.58,1],say:'Starts gently and ends gently.',use:'Good for moving something from one resting place to another.'},
+{id:'smooth',b:0,say:'A spring with no bounce: quick early, with a long, soft finish.',use:'A safe default for most interface changes.'},
+{id:'snappy',b:.15,say:'A spring with a hint of bounce, so it feels brisk.',use:'Good for buttons, toggles and small panels.'},
+{id:'bouncy',b:.3,say:'A spring that goes past the end value, then settles back.',use:'Good for playful moments. Tiring on things people see all day.'},
+{id:'spring',b:.45,say:'A spring you tune yourself with duration and bounce.',use:'Use it when none of the presets fits. Try the bounce slider below.'}];
+const st={cur:'smooth',dur:1,rate:1,edge:'leading',b:{smooth:0,snappy:.15,bouncy:.3,spring:.45}};
+const cur=()=>C.find(c=>c.id===st.cur);
+function bez([a,b,c,d],x){if(x<=0)return 0;if(x>=1)return 1;const f=(p,q,t)=>3*p*t*(1-t)**2+3*q*t*t*(1-t)+t**3;let l=0,h=1;for(let i=0;i<24;i++){const m=(l+h)/2;f(a,c,m)<x?l=m:h=m}return f(b,d,l)}
+function pos(c,t){if(t<=0)return 0;if(c.p)return bez(c.p,t/st.dur);const w=2*Math.PI/st.dur,z=1-st.b[c.id];if(z>=1)return 1-(1+w*t)*Math.exp(-w*t);const s=Math.sqrt(1-z*z);return 1-Math.exp(-z*w*t)*(Math.cos(w*s*t)+z/s*Math.sin(w*s*t))}
+const run={};
+function anim(k,len,fn,end){const id=run[k]=(run[k]||0)+1;let last=performance.now(),t=0;fn(0);const f=n=>{if(run[k]!==id)return;t+=Math.max(0,n-last)/1000*st.rate;last=n;if(t<len){fn(t);requestAnimationFrame(f)}else{fn(len);end&&end()}};requestAnimationFrame(f)}
+const SHAPE='<svg viewBox="0 0 52 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 0H22Q25 0 25 3V13Q25 16 22 16H3Q0 16 0 13V3Q0 0 3 0ZM4 4V8H21V4ZM30 0H44C48 0 51 5 52 10V13Q52 16 49 16H30Q27 16 27 13V3Q27 0 30 0ZM31 4V8H41V4ZM43.5 4V8H49L47 4Z"/></svg>';
+const at=p=>`calc(52px + ${p.toFixed(4)}*(86% - 52px))`;
+const track='<span class="trk">'+SHAPE+'</span>';
+
+$('curves').innerHTML=C.map(c=>`<button class="row" data-c="${c.id}"><span>${c.id}</span>${track}</button>`).join('');
+$('chips').innerHTML=C.map(c=>`<button data-c="${c.id}">${c.id}</button>`).join('');
+const rows=[...$('curves').children];
+const full=()=>st.dur*1.9;
+function drawCurves(t){rows.forEach((r,i)=>r.querySelector('svg').style.left=at(pos(C[i],t)))}
+function dots(){rows.forEach((r,i)=>{r.querySelectorAll('i').forEach(e=>e.remove());let h='';for(let k=0;k<=10;k++)h+=`<i style="left:${at(pos(C[i],st.dur*k/10))}"></i>`;r.querySelector('.trk').insertAdjacentHTML('beforeend',h)})}
+const playAll=()=>anim('curves',full(),drawCurves);
+
+let now=null;
+function graph(){const s=$('graph'),W=s.clientWidth||320,H=300,L=8,R=W-8,T=14,B=H-34,c=cur(),len=full(),X=t=>L+(R-L)*t/len,Y=p=>B-(B-T)*p/1.32;
+const path=c=>{let d='';for(let i=0;i<=120;i++){const t=len*i/120;d+=(i?'L':'M')+X(t).toFixed(1)+' '+Y(pos(c,t)).toFixed(1)}return d};
+let h=`<line x1="${L}" x2="${R}" y1="${Y(1)}" y2="${Y(1)}" stroke="var(--soft)" stroke-dasharray="5 5"/><text x="${R}" y="${Y(1)+23}" text-anchor="end">End value</text><line x1="${L}" x2="${R}" y1="${B}" y2="${B}" stroke="var(--soft)"/><line x1="${X(st.dur)}" x2="${X(st.dur)}" y1="${B}" y2="${B+6}" stroke="var(--soft)"/><text x="${L}" y="${H-6}">0 s</text><text x="${X(st.dur)}" y="${H-6}" text-anchor="middle">${st.dur.toFixed(1)} s</text>`;
+h+=C.filter(o=>o!==c).map(o=>`<path d="${path(o)}" fill="none" stroke="var(--line)" stroke-width="1.5"/>`).join('');
+h+=`<path d="${path(c)}" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linejoin="round"/>`;
+if(now!==null)h+=`<circle cx="${X(now)}" cy="${Y(pos(c,now))}" r="8" fill="var(--card)" stroke="var(--accent)" stroke-width="4"/>`;
+s.innerHTML=h}
+function props(p){$('pm').style.transform=`translateX(${(-50+100*p)*.2}px)`;$('ps').style.transform=`scale(${Math.max(0,.5+.8*p)})`;$('po').style.opacity=clamp(.12+.88*p);$('pr').style.transform=`rotate(${90*p}deg)`}
+function one(){anim('one',full(),t=>{now=t;graph();props(pos(cur(),t))},()=>{now=null;graph()})}
+function call(){const c=cur(),d=st.dur.toFixed(1);if(c.p)return `.${c.id}(duration: ${d})`;const b=st.b[c.id];if(c.id==='spring')return `.spring(duration: ${d}, bounce: ${b.toFixed(2)})`;const x=b-c.b;return x>.001?`.${c.id}(duration: ${d}, extraBounce: ${x.toFixed(2)})`:`.${c.id}(duration: ${d})`}
+const code=()=>`Rectangle()\n    .offset(x: moved ? 200 : 0)\n    .animation(\n        ${call()},\n        value: moved\n    )`;
+function ui(){const c=cur();document.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===st.cur));
+$('say').textContent=c.say;$('use').textContent=c.use;$('code').textContent=code();$('tcurve').textContent=call();$('durOut').textContent=st.dur.toFixed(1)+' s';
+$('bWrap').hidden=!!c.p;if(!c.p){$('bounce').min=c.id==='spring'?0:c.b;$('bounce').value=st.b[c.id];$('bOut').textContent=st.b[c.id].toFixed(2)}
+$('dur').value=st.dur;$('rate').value=st.rate;$('edge').value=st.edge;dots();graph()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;st.cur=b.dataset.c;ui();one();if(b.classList.contains('row'))playAll()});
+$('play').onclick=playAll;$('again').onclick=one;
+$('dur').oninput=e=>{st.dur=+e.target.value;ui();playAll()};$('rate').onchange=e=>{st.rate=+e.target.value;playAll()};
+$('bounce').oninput=e=>{st.b[st.cur]=+e.target.value;ui();one()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(code());$('copied').textContent='Copied'}catch(e){getSelection().selectAllChildren($('code'));$('copied').textContent='Selected. Use Copy from the menu.'}setTimeout(()=>$('copied').textContent='',2500)};
+
+const E={leading:[-1,0],trailing:[1,0],top:[0,-1],bottom:[0,1]},mv=(e,k)=>`translate(${E[e][0]*k*100}%,${E[e][1]*k*100}%)`;
+const T=[
+['opacity',()=>'.opacity','Fades in and out in place.',(p,i)=>({o:i?p:1-p})],
+['scale',()=>'.scale','Grows from nothing, shrinks to nothing. No fade.',(p,i)=>({t:`scale(${Math.max(0,i?p:1-p)})`})],
+['slide',()=>'.slide','In from the leading edge, out through the trailing edge.',(p,i)=>({t:i?mv('leading',1-p):mv('trailing',p)})],
+['move',()=>`.move(edge: .${st.edge})`,'In from one edge, and back out the same way.',(p,i)=>({t:mv(st.edge,i?1-p:p)})],
+['push',()=>`.push(from: .${st.edge})`,'In from one edge, out the opposite one, with a fade.',(p,i)=>({t:mv(st.edge,i?1-p:-p),o:i?p:1-p})],
+['blur',()=>'.blurReplace','Blurs and shrinks out as the new one sharpens.',(p,i)=>{const q=clamp(i?p:1-p);return{o:q,t:`scale(${.7+.3*q})`,f:`blur(${(1-q)*10}px)`}}],
+['combined',()=>'.scale.combined(with: .opacity)','Two transitions at the same time.',(p,i)=>({t:`scale(${Math.max(0,i?p:1-p)})`,o:i?p:1-p})],
+['asym',()=>'.asymmetric(insertion: .slide, removal: .opacity)','One way in, a different way out.',(p,i)=>i?{t:mv('leading',1-p)}:{o:1-p}],
+['identity',()=>'.identity','No motion. The views simply swap.',(p,i)=>({o:i?1:0})],
+['num',()=>'.contentTransition(.numericText())','For numbers: only the digits that change roll.',null]];
+$('trans').innerHTML=T.map((x,i)=>`<div class="card"><button data-t="${i}" aria-label="Swap the ${x[0]==='num'?'numericText':x[0]} example"></button><code></code><p>${x[2]}</p></div>`).join('');
+const cards=[...$('trans').children],side=T.map(()=>0);
+const tile=k=>`<span class="tile ${k?'B':'A'}">${k?'B':'A'}</span>`;
+const digits=(a,b,p)=>{const q=clamp(p);return `<span class="tile A" style="display:flex;justify-content:center;align-items:center">1<span style="position:relative;display:inline-block;width:.62em;height:1em"><span style="position:absolute;inset:0;opacity:${1-q};transform:translateY(${-70*p}%)">${a}</span><span style="position:absolute;inset:0;opacity:${q};transform:translateY(${70*(1-p)}%)">${b}</span></span></span>`};
+function rest(i){cards[i].querySelector('button').innerHTML=T[i][3]?tile(side[i]):digits(9-side[i],9-side[i],1)}
+function names(){cards.forEach((c,i)=>c.querySelector('code').innerHTML=T[i][1]().replace(/[(:,] ?/g,'$&<wbr>'))}
+function swap(i){const a=side[i],b=1-a,box=cards[i].querySelector('button'),f=T[i][3];side[i]=b;
+if(!f)return anim('t'+i,full(),t=>box.innerHTML=digits(9-a,9-b,pos(cur(),t)),()=>rest(i));
+box.innerHTML=tile(a)+tile(b);const[o,n]=box.children,put=(e,s)=>{e.style.transform=s.t||'';e.style.opacity=s.o===undefined?1:clamp(s.o);e.style.filter=s.f||''};
+anim('t'+i,full(),t=>{const p=pos(cur(),t);put(o,f(p,false));put(n,f(p,true))},()=>rest(i))}
+$('trans').onclick=e=>{const b=e.target.closest('[data-t]');b&&swap(+b.dataset.t)};
+$('tplay').onclick=()=>T.forEach((_,i)=>swap(i));
+$('edge').onchange=e=>{st.edge=e.target.value;names();swap(3);swap(4)};
+
+const ez=x=>bez([.42,0,.58,1],x);
+const M=[['No modifier','The curve as it is.',x=>ez(x)],['.delay(0.5)','Waits half a second, then starts.',(x,t)=>ez((t-.5)/st.dur)],['.speed(2)','Same curve in half the time.',x=>ez(x*2)],
+['.repeatCount(3)','There, back, and there again.',x=>{if(x>=3)return 1;const k=Math.floor(x),r=ez(x-k);return k%2?1-r:r}],
+['.repeatCount(3, autoreverses: false)','The same move three times, jumping back each time.',x=>x>=3?1:ez(x-Math.floor(x))]];
+$('mods').innerHTML=M.map(m=>`<div style="padding-top:14px"><div><code style="font-weight:600">${m[0]}</code> <span>${m[1]}</span></div>${track}</div>`).join('');
+const mt=[...$('mods').querySelectorAll('svg')];
+function mods(t){mt.forEach((s,i)=>s.style.left=at(M[i][2](t/st.dur,t)))}
+$('mplay').onclick=()=>anim('mods',Math.max(3*st.dur,st.dur+.5)+.05,mods);
+
+function start(){T.forEach((_,i)=>rest(i));names();ui();drawCurves(9);mods(9);props(1);
+const ro=new ResizeObserver(graph);ro.observe($('graph'));
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setTimeout(playAll,500)}
+start();
+}
+</script>
+</body>
+</html>
